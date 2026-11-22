@@ -1429,3 +1429,171 @@ body.is-mobile .m-avatar-small img { object-fit: contain; }
 .game-over-box .btn-primary { width: 100%; font-size: 17px; padding: 14px; }
 .game-over-sub { color: var(--muted); font-size: 15px; margin-bottom: 16px; margin-top: -12px; }
 
+
+/* ═══════════════════════════════════════════════ ACCOUNTS (optional sign-in) */
+.account-area {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 5;
+}
+.account-signin,
+.account-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  border-radius: 999px;
+  border: 1px solid var(--panel-border);
+  background: var(--panel);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: border-color 140ms, background 140ms;
+}
+.account-signin { padding: 8px 16px; }
+.account-chip { padding: 4px 14px 4px 4px; max-width: 200px; }
+.account-signin:hover,
+.account-chip:hover,
+.account-chip[aria-expanded="true"] { border-color: rgba(255, 209, 102, 0.55); background: rgba(255, 255, 255, 0.1); }
+.account-chip img {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: top;
+  background: rgba(255, 255, 255, 0.08);
+  flex-shrink: 0;
+}
+.account-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.account-chip-wrap { position: relative; }
+.account-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: 260px;
+  padding: 8px;
+  border-radius: 14px;
+  border: 1px solid var(--panel-border);
+  background: rgba(15, 25, 56, 0.97);
+  box-shadow: var(--shadow);
+  text-align: left;
+}
+.account-menu-head { display: grid; gap: 2px; padding: 8px 10px 10px; border-bottom: 1px solid var(--panel-border); }
+.account-menu-head strong { font-size: var(--fs-lg); }
+.account-menu-head span { color: var(--muted); font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-stats { display: grid; gap: 4px; padding: 10px; border-bottom: 1px solid var(--panel-border); margin-bottom: 6px; }
+.account-stat-row { display: flex; justify-content: space-between; gap: 10px; font-size: var(--fs-base); }
+.account-stat-row span:last-child { color: var(--accent-2); font-variant-numeric: tabular-nums; }
+.account-stats-empty { color: var(--muted); font-size: var(--fs-sm); line-height: 1.4; }
+.account-menu-item {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--fs-md);
+  text-align: left;
+  cursor: pointer;
+}
+.account-menu-item:hover { background: rgba(255, 255, 255, 0.08); }
+.account-menu-item.danger { color: var(--danger); font-size: var(--fs-sm); }
+
+.auth-hint { color: var(--muted); font-size: var(--fs-sm); margin: 2px 0 10px; }
+.auth-link {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--accent-2);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.auth-link:disabled { color: var(--muted); text-decoration: none; cursor: default; }
+
+.auth-box { width: min(420px, 92vw); padding: 28px 24px 24px; }
+.auth-box h3 { font-size: var(--fs-2xl); margin-right: 32px; }
+.auth-sub { color: var(--muted); font-size: var(--fs-md); line-height: 1.45; margin: 6px 0 18px; }
+.auth-sub strong { color: var(--text); word-break: break-all; }
+.auth-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--muted);
+  font-size: 14px;
+  cursor: pointer;
+}
+.auth-close:hover { background: rgba(255, 255, 255, 0.16); color: var(--text); }
+.auth-providers { display: grid; gap: 10px; }
+.auth-provider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1px solid #dadce0;
+  background: #fff;
+  color: #1f1f1f;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 140ms, box-shadow 140ms;
+}
+.auth-provider:hover { background: #f4f6fb; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25); }
+.auth-divider { margin: 16px 0 12px; }
+.auth-form { display: grid; gap: 8px; }
+.auth-form label { font-size: var(--fs-sm); color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+.auth-form input {
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid var(--panel-border);
+  padding: 12px;
+  font-family: var(--font-ui);
+  font-size: var(--fs-lg);
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
+}
+.auth-form input:focus { outline: 2px solid rgba(255, 209, 102, 0.6); outline-offset: 1px; }
+.auth-form .btn { margin-top: 4px; }
+.auth-form .btn:disabled { opacity: 0.6; cursor: progress; }
+.auth-code-input { text-align: center; font-size: 26px !important; letter-spacing: 0.5em; font-variant-numeric: tabular-nums; padding-left: calc(12px + 0.5em) !important; }
+.auth-links { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 14px; font-size: var(--fs-sm); }
+.auth-box .error-msg { font-size: var(--fs-md); }
+
+.account-signin:focus-visible,
+.account-chip:focus-visible,
+.account-menu-item:focus-visible,
+.auth-provider:focus-visible,
+.auth-link:focus-visible,
+.auth-close:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+
+body.is-mobile .account-signin { min-height: 32px; padding: 4px 12px; font-size: var(--fs-sm); }
+body.is-mobile .account-chip   { min-height: 32px; padding: 2px; max-width: none; }
+body.is-mobile .account-chip img { width: 28px; height: 28px; }
+body.is-mobile .account-chip span { display: none; }
+@media (max-width: 480px) {
+  .account-chip span { display: none; }
+  .account-chip { padding: 3px; }
+}
+/* Narrow screens: logo left, account control right, so they never overlap. */
+@media (max-width: 620px) {
+  .lobby-header:has(.account-area:not(.hidden)) { justify-content: space-between; align-items: center; }
+  .account-area { position: static; transform: none; }
+}

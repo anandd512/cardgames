@@ -9,6 +9,8 @@ const spadesEngine = require('./server/spades');
 const judgementEngine = require('./server/judgement');
 const dehlaEngine = require('./server/dehla');
 const { botBid, botChooseCard, botChooseTrump, BOT_NAMES, BOT_AVATARS } = require('./server/bot');
+const { createAuth } = require('./server/auth');
+const { isProduction } = require('./server/auth/config');
 
 const ENGINES = {
   spades: spadesEngine,
@@ -20,6 +22,9 @@ const ENGINES = {
 const app    = express();
 const server = http.createServer(app);
 const io     = new Server(server, { cors: { origin: '*' } });
+
+// Behind App Service's front end: trust its X-Forwarded-* headers for req.ip / req.protocol.
+if (isProduction) app.set('trust proxy', 1);
 
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -54,6 +59,51 @@ const ALLOWED_AVATARS = {
   spiderman: 'Spiderman',
   captainmarvel: 'Captain Marvel',
 };
+
+// ─── Accounts (optional sign-in) ──────────────────────────────────────────────
+// Guests play exactly as before. A signed-in player's seat is tied to their account,
+// so reconnects find the right seat and finished matches count toward their record.
+const auth = createAuth({ allowedAvatars: Object.keys(ALLOWED_AVATARS) });
+app.use(auth.router);
+
+io.use((socket, next) => {
+  socket.data.userId = auth.userIdForSocket(socket);
+  next();
+});
+
+function setSeatUser(game, seat, userId) {
+  // Kept off `game.players`, which is broadcast to every client as-is.
+  if (!game._seatUserIds) game._seatUserIds = [null, null, null, null];
+  game._seatUserIds[seat] = userId || null;
+}
+
+function seatUserId(game, seat) {
+  return (game._seatUserIds && game._seatUserIds[seat]) || null;
+}
+
+/** Credits each signed-in player still at the table when the match ends (a seat a
+ * bot took over and kept doesn't count). Teams are seats 0+2 vs 1+3. */
+function recordGameResults(game, winningTeam) {
+  if (game._resultsRecorded) return;
+  game._resultsRecorded = true;
+  const outcomes = new Map(); // userId → won (one entry per account, even if seated twice)
+  game.players.forEach((player, seat) => {
+    const userId = seatUserId(game, seat);
+    if (!userId || !player || player.isBot) return;
+    const won = winningTeam !== null && winningTeam !== undefined && seat % 2 === winningTeam;
+    outcomes.set(userId, outcomes.get(userId) || won);
+  });
+  for (const [userId, won] of outcomes) auth.recordGameResult(userId, game.gameType, won);
+}
+
+function finishGame(game, outcome) {
+  game._endedAt = Date.now();
+  io.to(game.roomId).emit('gameOver', {
+    winningTeam: outcome.winningTeam,
+    scores: outcome.scores,
+  });
+  recordGameResults(game, outcome.winningTeam);
+}
 
 function botDelay(phase) {
   if (phase === 'bidding') {
@@ -265,11 +315,7 @@ function handleActionResult(game, result) {
       if (advance && advance.roundEnd) {
         clearTurnTimer(gx.roomId);
         if (advance.gameOver) {
-          gx._endedAt = Date.now();
-          io.to(gx.roomId).emit('gameOver', {
-            winningTeam: advance.winningTeam,
-            scores: advance.scores,
-          });
+          finishGame(gx, advance);
           return;
         }
         setTimeout(() => {
@@ -293,11 +339,7 @@ function handleActionResult(game, result) {
     clearTurnTimer(game.roomId);
     game.turnDeadlineTs = null;
     if (result.gameOver) {
-      game._endedAt = Date.now();
-      io.to(game.roomId).emit('gameOver', {
-        winningTeam: result.winningTeam,
-        scores: result.scores,
-      });
+      finishGame(game, result);
     } else {
       setTimeout(() => {
         if (!rooms.has(game.roomId)) return;
@@ -366,6 +408,7 @@ io.on('connection', (socket) => {
     const name   = sanitize(playerName) || 'Player';
     const avatarId = normalizeAvatar(avatar);
     game.players[0] = { id: socket.id, name, avatar: avatarId, avatarEmoji: ALLOWED_AVATARS[avatarId], isBot: false };
+    setSeatUser(game, 0, socket.data.userId);
     clients.set(socket.id, { roomId, seat: 0, name, isSpectator: false });
 
     socket.join(roomId);
@@ -388,6 +431,7 @@ io.on('connection', (socket) => {
     const name = sanitize(playerName) || 'Player';
     const avatarId = normalizeAvatar(avatar);
     game.players[freeSeat] = { id: socket.id, name, avatar: avatarId, avatarEmoji: ALLOWED_AVATARS[avatarId], isBot: false };
+    setSeatUser(game, freeSeat, socket.data.userId);
     clients.set(socket.id, { roomId: id, seat: freeSeat, name, isSpectator: false });
 
     socket.join(id);
@@ -571,13 +615,23 @@ io.on('connection', (socket) => {
     if (game.phase === phases.GAME_OVER) return cb && cb({ error: 'Game already over' });
 
     const name = sanitize(playerName || '');
+    const userId = socket.data.userId;
+    // A seat bound to an account can only be reclaimed by that account; a guest seat
+    // is matched by name, as before.
+    const canClaim = (seat) => {
+      const owner = seatUserId(game, seat);
+      return !owner || owner === userId;
+    };
+    const findSeat = (match) => game.players.findIndex((p, s) => p && canClaim(s) && match(p, s));
 
     // Case 1: seat is held by a bot placeholder from this player's disconnect
-    let seat = game.players.findIndex(p => p && p._originalName === name);
+    let seat = userId ? findSeat((p, s) => p._originalName && seatUserId(game, s) === userId) : -1;
+    if (seat === -1) seat = findSeat((p) => p._originalName === name);
 
     // Case 2: player reconnected before bot takeover — slot still human
     if (seat === -1) {
-      seat = game.players.findIndex(p => p && !p.isBot && p.name === name);
+      if (userId) seat = findSeat((p, s) => !p.isBot && seatUserId(game, s) === userId);
+      if (seat === -1) seat = findSeat((p) => !p.isBot && p.name === name);
       if (seat !== -1) {
         // Just update the socket reference
         game.players[seat].id = socket.id;
@@ -585,7 +639,7 @@ io.on('connection', (socket) => {
         socket.join(id);
         cb && cb({ ok: true, roomId: id, seat });
         socket.emit('gameState', getPublicStateForGame(game, seat));
-        console.log(`[Room] ${name} re-registered in ${id} as seat ${seat}`);
+        console.log(`[Room] ${game.players[seat].name} re-registered in ${id} as seat ${seat}`);
         return;
       }
       return cb && cb({ error: 'Player not found in room' });
@@ -606,7 +660,7 @@ io.on('connection', (socket) => {
     cb && cb({ ok: true, roomId: id, seat });
     socket.emit('gameState', getPublicStateForGame(game, seat));
     broadcastState(game);
-    console.log(`[Room] ${name} reconnected to ${id} as seat ${seat}`);
+    console.log(`[Room] ${placeholder._originalName} reconnected to ${id} as seat ${seat}`);
   });
 
   // ── Disconnect ───────────────────────────────────────────────────────────
@@ -617,6 +671,7 @@ io.on('connection', (socket) => {
       const phases = game ? getPhases(game) : null;
       if (game && game.phase === phases.WAITING) {
         game.players[info.seat] = null;
+        setSeatUser(game, info.seat, null);
         broadcastState(game);
       } else if (game && phases && game.phase !== phases.GAME_OVER) {
         // Replace disconnected seat with a bot so the game can continue
