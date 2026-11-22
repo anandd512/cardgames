@@ -15,7 +15,7 @@ If you sign in with Google, Microsoft or an email code and the address is the sa
 | Piece | Azure service | Code |
 | --- | --- | --- |
 | Accounts and pending codes | Cosmos DB (serverless), database `cardgames`, containers `users` and `codes` | `server/auth/store.js` |
-| Sign-in code emails | Communication Services Email, Azure Managed Domain | `server/auth/email.js` |
+| Sign-in code emails | Communication Services Email, sent as `cardarena@mail.ananddeshpande.in` | `server/auth/email.js` |
 | Routes, sessions, OAuth | the existing App Service web app | `server/auth/index.js`, `session.js`, `oauth.js` |
 
 - **Sessions.** A session is an HttpOnly, SameSite=Lax cookie that lasts 30 days. The Socket.IO handshake carries the same cookie, so the game server knows which seats belong to which accounts.
@@ -46,16 +46,50 @@ LOC=$(az webapp show --name cardgames-app-2026 --query location -o tsv)
 PREFIX=cardarena<yourinitials>      # lowercase letters and digits; the Cosmos name must be globally unique
 
 az deployment group create --resource-group "$RG" --name main \
-  --template-file infra/main.bicep --parameters namePrefix=$PREFIX location="$LOC"
+  --template-file infra/main.bicep \
+  --parameters namePrefix=$PREFIX location="$LOC" linkEmailDomain=false
 ```
 
 Pass `location` explicitly. The resource group's own region can differ from the web app's (`cardgames-rg` is in East US, the app in Central India), and Cosmos DB sometimes has no capacity in busy regions like East US.
 
 > **Current deployment:** prefix `cardarenaad`, Cosmos DB in Central India, Microsoft app registration "CardArena" (client ID `9e84bed7-b501-406a-bfb5-d9c6a4f11c5e`) in the Default Directory tenant. Its client secret expires two years after creation. When it does, run `az ad app credential reset --id <client id> --append --years 2` and update `MICROSOFT_CLIENT_SECRET`.
 
-The managed email domain finishes provisioning a few minutes after the deployment.
+### 2. Verify the email domain
 
-### 2. Point the web app at them
+Sign-in emails come from your own domain (`emailDomainName`, by default `mail.ananddeshpande.in`), not from Azure's free managed domain. Email can't be sent until the domain is verified.
+
+1. Print the DNS records Azure needs:
+
+   ```bash
+   az deployment group show --resource-group "$RG" --name main \
+     --query properties.outputs.emailDnsRecords.value -o json
+   ```
+
+2. Add them at your DNS host. For `mail.ananddeshpande.in` in the `ananddeshpande.in` zone, the record names are relative to the zone:
+
+   | Type | Name | Value |
+   | --- | --- | --- |
+   | TXT | `mail` | `ms-domain-verification=…` (from the output) |
+   | TXT | `mail` | `v=spf1 include:spf.protection.outlook.com -all` |
+   | CNAME | `selector1-azurecomm-prod-net._domainkey.mail` | `selector1-azurecomm-prod-net._domainkey.azurecomm.net` |
+   | CNAME | `selector2-azurecomm-prod-net._domainkey.mail` | `selector2-azurecomm-prod-net._domainkey.azurecomm.net` |
+   | TXT | `_dmarc.mail` | `v=DMARC1; p=none;` (optional, but helps delivery to Gmail and Outlook) |
+
+3. Once the records resolve (usually minutes, sometimes a few hours), ask Azure to check them, then link the domain by deploying again without `linkEmailDomain=false`:
+
+   ```bash
+   for t in Domain SPF DKIM DKIM2; do
+     az communication email domain initiate-verification --domain-name mail.ananddeshpande.in \
+       --email-service-name $PREFIX-email --resource-group "$RG" --verification-type $t
+   done
+   az communication email domain show --domain-name mail.ananddeshpande.in \
+     --email-service-name $PREFIX-email --resource-group "$RG" --query verificationStates   # all "Verified"
+
+   az deployment group create --resource-group "$RG" --name main \
+     --template-file infra/main.bicep --parameters namePrefix=$PREFIX location="$LOC"
+   ```
+
+### 3. Point the web app at them
 
 ```bash
 az extension add --name communication --yes   # first time only
@@ -82,7 +116,7 @@ Email sign-in now works. Any setting change restarts the app, which ends games i
 
 > **Keep `AUTH_SIGNING_KEY` stable.** It signs every session cookie. Changing it signs everyone out, and any sign-in code still pending stops working.
 
-### 3. Google sign-in
+### 4. Google sign-in
 
 1. In [Google Cloud Console](https://console.cloud.google.com/), create or choose a project.
 2. Open **APIs & Services → OAuth consent screen**:
@@ -99,7 +133,7 @@ Email sign-in now works. Any setting change restarts the app, which ends games i
      GOOGLE_CLIENT_ID="<client id>" GOOGLE_CLIENT_SECRET="<client secret>"
    ```
 
-### 4. Microsoft sign-in
+### 5. Microsoft sign-in
 
 Register the app in a tenant you control, such as the default directory of a personal Azure subscription, not an employer's tenant.
 
@@ -116,19 +150,15 @@ Register the app in a tenant you control, such as the default directory of a per
      MICROSOFT_CLIENT_ID="<application id>" MICROSOFT_CLIENT_SECRET="<secret value>"
    ```
 
-### 5. Check it
+### 6. Check it
 
 `https://<HOST>/api/auth/config` should report `true` for each method you set up. Then open the site and use **Sign in** in the top-right corner of the lobby.
 
 ## Email sending limits
 
-An Azure Managed Domain has low sending limits per subscription, and they can't be raised. That's fine while friends are trying it out. When a sign-in email can't be sent, the player sees a message suggesting Google or Microsoft instead.
+A custom domain starts with modest default limits per subscription. To raise them, open a support request for **Azure Communication Services Email: Sending Limits**. When a sign-in email can't be sent, the player sees a message suggesting Google or Microsoft instead.
 
-For more traffic, switch to your own domain:
-
-1. In the Email Communication Service, open **Provision domains → Add domain → Custom domain** and add, for example, `mail.<your-domain>`. Add the TXT, SPF, DKIM and DKIM2 DNS records it lists.
-2. Link the verified domain to the `-acs` resource and set `ACS_SENDER_ADDRESS=DoNotReply@mail.<your-domain>`.
-3. If you need more than the custom domain's default quota, open a support request for **Azure Communication Services Email: Sending Limits**.
+The free Azure Managed Domain isn't used, because its limits are lower and can't be raised.
 
 Check Microsoft's [service limits page](https://learn.microsoft.com/azure/communication-services/concepts/service-limits) for current figures.
 
