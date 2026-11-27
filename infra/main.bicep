@@ -1,15 +1,11 @@
 // CardArena sign-in: storage (Cosmos DB serverless) and email (Azure Communication
-// Services, sending from your own domain). The existing App Service web app is NOT
+// Services with a free Azure Managed Domain). The existing App Service web app is NOT
 // managed here: its settings are set with `az webapp config appsettings set`, which
 // merges, rather than from this template, which would replace the whole list.
 // See docs/sign-in-setup.md for the full walkthrough.
 //
-//   az deployment group create --resource-group <rg-of-the-web-app> --name main \
-//     --template-file infra/main.bicep \
-//     --parameters namePrefix=cardarena<initials> location=<web app region> linkEmailDomain=false
-//
-// Then add the DNS records from the `emailDnsRecords` output, verify the domain, and
-// deploy again with linkEmailDomain=true (the default).
+//   az deployment group create --resource-group <rg-of-the-web-app> \
+//     --template-file infra/main.bicep --parameters namePrefix=cardarena<initials>
 
 @description('Prefix for resource names. Cosmos account names are globally unique, so make it distinctive (lowercase letters and digits).')
 @minLength(3)
@@ -21,15 +17,6 @@ param location string = resourceGroup().location
 
 @description('Where ACS stores email data at rest.')
 param dataLocation string = 'India'
-
-@description('Domain the sign-in emails are sent from. A subdomain keeps its SPF/DKIM records apart from the main domain\'s.')
-param emailDomainName string = 'mail.ananddeshpande.in'
-
-@description('Local part of the sender address: cardarena -> cardarena@<emailDomainName>.')
-param senderUsername string = 'cardarena'
-
-@description('Link the email domain to Communication Services. ACS refuses to link an unverified domain, so pass false on the first deploy and true once the DNS records verify.')
-param linkEmailDomain bool = true
 
 var cosmosAccountName = toLower('${namePrefix}-cosmos')
 var emailServiceName = toLower('${namePrefix}-email')
@@ -84,9 +71,10 @@ resource codesContainer 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases/cont
 }
 
 // ── Email ────────────────────────────────────────────────────────────────────
-// A customer-managed domain: you prove ownership and set up SPF/DKIM with DNS
-// records (the `emailDnsRecords` output). Unlike the free Azure Managed Domain, it
-// gets a proper sender address and sending limits that can be raised on request.
+// Azure Managed Domain: Azure generates and owns a ready-to-send subdomain
+// (<guid>.azurecomm.net) with SPF/DKIM/DMARC already in place. No DNS work. Its
+// sending limits are low and can't be raised; switch to a custom domain when traffic
+// grows (docs/sign-in-setup.md).
 
 resource emailService 'Microsoft.Communication/emailServices@2023-04-01' = {
   name: emailServiceName
@@ -96,20 +84,11 @@ resource emailService 'Microsoft.Communication/emailServices@2023-04-01' = {
 
 resource emailDomain 'Microsoft.Communication/emailServices/domains@2023-04-01' = {
   parent: emailService
-  name: emailDomainName
+  name: 'AzureManagedDomain'
   location: 'global'
   properties: {
-    domainManagement: 'CustomerManaged'
+    domainManagement: 'AzureManaged'
     userEngagementTracking: 'Disabled'
-  }
-}
-
-resource sender 'Microsoft.Communication/emailServices/domains/senderUsernames@2023-04-01' = {
-  parent: emailDomain
-  name: senderUsername
-  properties: {
-    username: senderUsername
-    displayName: 'CardArena'
   }
 }
 
@@ -118,11 +97,10 @@ resource communicationService 'Microsoft.Communication/communicationServices@202
   location: 'global'
   properties: {
     dataLocation: dataLocation
-    linkedDomains: linkEmailDomain ? [emailDomain.id] : []
+    linkedDomains: [emailDomain.id]
   }
 }
 
 output cosmosAccountName string = cosmos.name
 output communicationServiceName string = communicationService.name
-output senderAddress string = '${senderUsername}@${emailDomainName}'
-output emailDnsRecords object = emailDomain.properties.verificationRecords
+output senderAddress string = 'DoNotReply@${emailDomain.properties.mailFromSenderDomain}'

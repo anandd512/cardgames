@@ -1,9 +1,10 @@
 'use strict';
 
 /**
- * Sign-in codes go out through Azure Communication Services Email, from a verified
- * custom domain (cardarena@mail.ananddeshpande.in). See infra/main.bicep and
- * docs/sign-in-setup.md.
+ * Sign-in codes go out through Azure Communication Services Email, using its free
+ * Azure Managed Domain sender (DoNotReply@<guid>.azurecomm.net). That needs no
+ * domain purchase or DNS work, and SPF/DKIM/DMARC are already set up the moment
+ * the domain resource finishes provisioning. See infra/main.bicep.
  *
  * Locally, with ACS not configured, the code is printed to the server console.
  */
