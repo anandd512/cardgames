@@ -18,14 +18,15 @@ const MS_CONSUMER_TENANT = '9188040d-6c67-4c5b-b112-36a304b66dad';
 
 /** A throwaway server with the auth router, an in-memory store, captured emails and a
  * fake OAuth token exchange. Returns helpers bound to it. */
-async function setup(t, { exchangeIdentity } = {}) {
+async function setup(t, { exchangeIdentity, presence } = {}) {
   const sent = [];
   const store = createMemoryStore();
   const exchanges = [];
   const auth = createAuth({
     store,
     config: ALL_ON,
-    allowedAvatars: ['ironman', 'thor'],
+    allowedAvatars: ['strategist', 'captain'],
+    presence,
     sendCode: async (email, code) => sent.push({ email, code }),
     exchangeCode: async (provider, args) => {
       exchanges.push({ provider, ...args });
@@ -39,51 +40,57 @@ async function setup(t, { exchangeIdentity } = {}) {
   t.after(() => server.close());
   const base = `http://127.0.0.1:${server.address().port}`;
 
-  const jar = new Map();
-  async function call(method, path, { body, headers = {}, raw = false } = {}) {
-    const cookie = [...jar].map(([k, v]) => `${k}=${v}`).join('; ');
-    const res = await fetch(base + path, {
-      method,
-      redirect: 'manual',
-      headers: {
-        ...(body !== undefined || method !== 'GET' ? { 'Content-Type': 'application/json' } : {}),
-        ...(cookie ? { Cookie: cookie } : {}),
-        ...headers,
-      },
-      body: body === undefined ? undefined : raw ? body : JSON.stringify(body),
-    });
-    for (const line of res.headers.getSetCookie()) {
-      const [pair, ...attrs] = line.split(';');
-      const eq = pair.indexOf('=');
-      const name = pair.slice(0, eq);
-      const value = pair.slice(eq + 1);
-      const expired = attrs.some((a) => /expires=thu, 01 jan 1970/i.test(a.trim())) || value === '';
-      if (expired) jar.delete(name);
-      else jar.set(name, value);
+  /** Each client is one browser: its own cookie jar. */
+  function makeClient() {
+    const jar = new Map();
+    async function call(method, path, { body, headers = {}, raw = false } = {}) {
+      const cookie = [...jar].map(([k, v]) => `${k}=${v}`).join('; ');
+      const res = await fetch(base + path, {
+        method,
+        redirect: 'manual',
+        headers: {
+          ...(body !== undefined || method !== 'GET' ? { 'Content-Type': 'application/json' } : {}),
+          ...(cookie ? { Cookie: cookie } : {}),
+          ...headers,
+        },
+        body: body === undefined ? undefined : raw ? body : JSON.stringify(body),
+      });
+      for (const line of res.headers.getSetCookie()) {
+        const [pair, ...attrs] = line.split(';');
+        const eq = pair.indexOf('=');
+        const name = pair.slice(0, eq);
+        const value = pair.slice(eq + 1);
+        const expired = attrs.some((a) => /expires=thu, 01 jan 1970/i.test(a.trim())) || value === '';
+        if (expired) jar.delete(name);
+        else jar.set(name, value);
+      }
+      const text = await res.text();
+      let json = null;
+      try {
+        json = JSON.parse(text);
+      } catch {
+        /* redirects and plain text */
+      }
+      return { status: res.status, json, location: res.headers.get('location'), headers: res.headers };
     }
-    const text = await res.text();
-    let json = null;
-    try {
-      json = JSON.parse(text);
-    } catch {
-      /* redirects and plain text */
+
+    async function signInWithEmail(email) {
+      await call('POST', '/api/auth/email/start', { body: { email } });
+      const { code } = sent.filter((m) => m.email === email.toLowerCase()).at(-1);
+      return call('POST', '/api/auth/email/verify', { body: { email, code } });
     }
-    return { status: res.status, json, location: res.headers.get('location'), headers: res.headers };
+
+    async function signInWithOAuth(provider) {
+      const start = await call('GET', `/api/auth/oauth/${provider}/start`);
+      const state = new URL(start.location).searchParams.get('state');
+      return call('GET', `/api/auth/oauth/${provider}/callback?code=abc&state=${encodeURIComponent(state)}`);
+    }
+
+    return { call, jar, signInWithEmail, signInWithOAuth };
   }
 
-  async function signInWithEmail(email) {
-    await call('POST', '/api/auth/email/start', { body: { email } });
-    const { code } = sent.filter((m) => m.email === email.toLowerCase()).at(-1);
-    return call('POST', '/api/auth/email/verify', { body: { email, code } });
-  }
-
-  async function signInWithOAuth(provider) {
-    const start = await call('GET', `/api/auth/oauth/${provider}/start`);
-    const state = new URL(start.location).searchParams.get('state');
-    return call('GET', `/api/auth/oauth/${provider}/callback?code=abc&state=${encodeURIComponent(state)}`);
-  }
-
-  return { call, jar, sent, store, auth, exchanges, signInWithEmail, signInWithOAuth };
+  const first = makeClient();
+  return { ...first, client: makeClient, sent, store, auth, exchanges };
 }
 
 test('config reports the available sign-in methods', async (t) => {
@@ -110,7 +117,7 @@ test('email code signs in, creates the account, and the session cookie works', a
   const ok = await call('POST', '/api/auth/email/verify', { body: { email: 'PRIYA@example.com', code: sent[0].code } });
   assert.equal(ok.status, 200);
   assert.equal(ok.json.user.email, 'priya@example.com');
-  assert.equal(ok.json.user.displayName, 'priya');
+  assert.equal(ok.json.user.displayName, 'Priya');
   assert.deepEqual(ok.json.user.providers, ['email']);
   const cookieLine = ok.headers.getSetCookie().find((l) => l.startsWith('ca_session='));
   assert.match(cookieLine, /HttpOnly/i);
@@ -207,10 +214,10 @@ test('profile updates are validated', async (t) => {
   assert.equal((await call('PATCH', '/api/me', { body: { displayName: 'X' } })).status, 401);
   await signInWithEmail('f@example.com');
 
-  const ok = await call('PATCH', '/api/me', { body: { displayName: '<b>Thor fan</b> with a very long name', avatar: 'thor' } });
+  const ok = await call('PATCH', '/api/me', { body: { displayName: '<b>Thor fan</b> with a very long name', avatar: 'captain' } });
   assert.equal(ok.status, 200);
   assert.equal(ok.json.user.displayName, 'bThor fan/b with a v'); // tags stripped, 20 chars max
-  assert.equal(ok.json.user.avatar, 'thor');
+  assert.equal(ok.json.user.avatar, 'captain');
 
   assert.equal((await call('PATCH', '/api/me', { body: { avatar: 'batman' } })).status, 400);
   assert.equal((await call('PATCH', '/api/me', { body: { displayName: '   ' } })).status, 400);
@@ -298,6 +305,24 @@ test('game results accumulate on the account', async (t) => {
   assert.deepEqual(me.json.user.stats, { judgement: { played: 2, won: 1 }, dehla: { played: 1, won: 1 } });
 });
 
+test('recent matches are kept, newest first, capped at 10', async (t) => {
+  const ctx = await setup(t);
+  await ctx.signInWithEmail('history@example.com');
+  const user = await ctx.store.findUserByEmail('history@example.com');
+
+  await ctx.auth.recordGameResult(user.id, 'dehla', true, { score: [4, 2], partner: 'Meera', opponents: ['Kabir', 'Zoya'] });
+  for (let i = 0; i < 11; i++) await ctx.auth.recordGameResult(user.id, 'judgement', false, { score: [1, 4] });
+
+  const { history } = (await ctx.call('GET', '/api/me')).json.user;
+  assert.equal(history.length, 10);
+  assert.equal(history[0].gameType, 'judgement');
+  assert.deepEqual(history[0].score, [1, 4]);
+  assert.ok(!history.some((h) => h.gameType === 'dehla'), 'oldest entry dropped');
+
+  const fresh = await ctx.store.findUserByEmail('history@example.com');
+  assert.equal(fresh.stats.judgement.played, 11, 'totals keep counting past the history cap');
+});
+
 test('deleting the account signs out and erases it', async (t) => {
   const ctx = await setup(t);
   await ctx.signInWithEmail('bye@example.com');
@@ -348,4 +373,133 @@ test('ID token claims: issuer, audience and email verification rules', () => {
   assert.equal(identityFromClaims('microsoft', work, 'mid', now).emailVerified, false, 'work tenant without xms_edov');
   assert.equal(identityFromClaims('microsoft', { ...work, xms_edov: true }, 'mid', now).emailVerified, true);
   assert.throws(() => identityFromClaims('microsoft', { ...work, iss: `https://login.microsoftonline.com/${MS_CONSUMER_TENANT}/v2.0` }, 'mid', now));
+});
+
+// ─── Friends & leaderboard ───────────────────────────────────────────────────
+
+/** Three signed-in players in one server: returns their clients and friend codes. */
+async function threePlayers(t, options) {
+  const ctx = await setup(t, options);
+  const players = {};
+  for (const name of ['asha', 'bilal', 'chen']) {
+    const c = ctx.client();
+    await c.signInWithEmail(`${name}@example.com`);
+    await c.call('PATCH', '/api/me', { body: { displayName: name[0].toUpperCase() + name.slice(1) } });
+    const view = (await c.call('GET', '/api/friends')).json;
+    players[name] = { ...c, code: view.me.code, id: (await ctx.store.findUserByEmail(`${name}@example.com`)).id };
+  }
+  return { ctx, ...players };
+}
+
+test('friends: request, accept, and both sides see each other with records', async (t) => {
+  const { ctx, asha, bilal } = await threePlayers(t);
+  assert.match(asha.code, /^[A-HJ-NP-Z2-9]{6}$/);
+
+  const sent = await asha.call('POST', '/api/friends/requests', { body: { code: bilal.code.toLowerCase() } });
+  assert.equal(sent.status, 200);
+  assert.equal(sent.json.status, 'requested');
+  assert.deepEqual(sent.json.outgoing.map((f) => f.name), ['Bilal']);
+
+  const bilalView = (await bilal.call('GET', '/api/friends')).json;
+  assert.deepEqual(bilalView.incoming.map((f) => f.code), [asha.code]);
+  assert.equal((await bilal.call('GET', '/api/me')).json.user.pendingFriendRequests, 1);
+  assert.equal(bilalView.friends.length, 0, 'not friends until accepted');
+
+  await ctx.auth.recordGameResult(bilal.id, 'judgement', true);
+  const accepted = await bilal.call('POST', `/api/friends/requests/${asha.code}/accept`);
+  assert.equal(accepted.status, 200);
+  assert.deepEqual(accepted.json.friends.map((f) => f.name), ['Asha']);
+  assert.equal(accepted.json.incoming.length, 0);
+
+  const ashaView = (await asha.call('GET', '/api/friends')).json;
+  assert.deepEqual(ashaView.friends.map((f) => f.name), ['Bilal']);
+  assert.deepEqual(ashaView.friends[0].stats, { judgement: { played: 1, won: 1 } }, 'friends see records');
+  assert.equal(ashaView.outgoing.length, 0);
+  assert.ok(!JSON.stringify(ashaView).includes(bilal.id), 'internal ids never reach the browser');
+});
+
+test('friends: asking someone who already asked you makes you friends', async (t) => {
+  const { asha, bilal } = await threePlayers(t);
+  await asha.call('POST', '/api/friends/requests', { body: { code: bilal.code } });
+  const back = await bilal.call('POST', '/api/friends/requests', { body: { code: asha.code } });
+  assert.equal(back.json.status, 'friend');
+  assert.deepEqual(back.json.friends.map((f) => f.name), ['Asha']);
+});
+
+test('friends: decline, cancel and unfriend all cut the link on both sides', async (t) => {
+  const { asha, bilal, chen } = await threePlayers(t);
+
+  await asha.call('POST', '/api/friends/requests', { body: { code: bilal.code } });
+  await bilal.call('POST', `/api/friends/requests/${asha.code}/decline`);
+  assert.equal((await asha.call('GET', '/api/friends')).json.outgoing.length, 0);
+  assert.equal((await bilal.call('GET', '/api/friends')).json.incoming.length, 0);
+
+  await asha.call('POST', '/api/friends/requests', { body: { code: chen.code } });
+  await asha.call('DELETE', `/api/friends/${chen.code}`); // withdraw
+  assert.equal((await chen.call('GET', '/api/friends')).json.incoming.length, 0);
+
+  await asha.call('POST', '/api/friends/requests', { body: { code: chen.code } });
+  await chen.call('POST', `/api/friends/requests/${asha.code}/accept`);
+  await chen.call('DELETE', `/api/friends/${asha.code}`); // unfriend
+  assert.equal((await asha.call('GET', '/api/friends')).json.friends.length, 0);
+  assert.equal((await chen.call('GET', '/api/friends')).json.friends.length, 0);
+});
+
+test('friends: bad codes, your own code and signed-out requests are refused', async (t) => {
+  const { ctx, asha } = await threePlayers(t);
+  assert.equal((await asha.call('POST', '/api/friends/requests', { body: { code: 'ZZZZZZ' } })).status, 404);
+  assert.equal((await asha.call('POST', '/api/friends/requests', { body: { code: 'abc' } })).status, 400);
+  assert.equal((await asha.call('POST', '/api/friends/requests', { body: { code: asha.code } })).status, 400);
+  const stranger = ctx.client();
+  assert.equal((await stranger.call('GET', '/api/friends')).status, 401);
+  assert.equal((await stranger.call('POST', '/api/friends/requests', { body: { code: asha.code } })).status, 401);
+  const crossSite = await asha.call('POST', '/api/friends/requests', { body: { code: 'ZZZZZZ' }, headers: { Origin: 'https://evil.example' } });
+  assert.equal(crossSite.status, 403);
+});
+
+test('friends: signed-in table mates show up under "played with recently"', async (t) => {
+  const { ctx, asha, bilal, chen } = await threePlayers(t);
+  await ctx.auth.recordGameResult(asha.id, 'dehla', true, { coPlayers: [bilal.id, chen.id, asha.id] });
+  await asha.call('POST', '/api/friends/requests', { body: { code: chen.code } });
+
+  const recent = (await asha.call('GET', '/api/friends')).json.recent;
+  assert.deepEqual(recent.map((r) => [r.name, r.status]).sort(), [['Bilal', 'none'], ['Chen', 'requested']]);
+});
+
+test('friends: deleting an account removes it from everyone\'s lists', async (t) => {
+  const { asha, bilal, chen } = await threePlayers(t);
+  await asha.call('POST', '/api/friends/requests', { body: { code: bilal.code } });
+  await bilal.call('POST', `/api/friends/requests/${asha.code}/accept`);
+  await chen.call('POST', '/api/friends/requests', { body: { code: asha.code } });
+
+  assert.equal((await asha.call('DELETE', '/api/me')).status, 200);
+  assert.equal((await bilal.call('GET', '/api/friends')).json.friends.length, 0);
+  assert.equal((await chen.call('GET', '/api/friends')).json.outgoing.length, 0);
+});
+
+test('friends: presence is shown for friends only, and invites resolve friends only', async (t) => {
+  const online = new Map();
+  const { ctx, asha, bilal, chen } = await threePlayers(t, { presence: (userId) => online.get(userId) || null });
+  online.set(bilal.id, { online: true, activity: 'lobby', table: 'ABC234', openSeats: 2 });
+  online.set(chen.id, { online: true, activity: 'playing' });
+
+  await asha.call('POST', '/api/friends/requests', { body: { code: bilal.code } });
+  await bilal.call('POST', `/api/friends/requests/${asha.code}/accept`);
+  await asha.call('POST', '/api/friends/requests', { body: { code: chen.code } }); // pending, not a friend
+
+  const view = (await asha.call('GET', '/api/friends')).json;
+  assert.deepEqual(view.friends[0].presence, { online: true, activity: 'lobby', table: 'ABC234', openSeats: 2 });
+  assert.ok(!JSON.stringify(view.outgoing).includes('playing'), 'no presence for people who are not friends yet');
+
+  assert.equal((await ctx.auth.friendByCode(asha.id, bilal.code)).id, bilal.id);
+  assert.equal(await ctx.auth.friendByCode(asha.id, chen.code), null, 'pending request is not a friendship');
+  assert.equal(await ctx.auth.friendByCode(asha.id, 'nonsense'), null);
+});
+
+test('friends: offline friends report offline', async (t) => {
+  const { asha, bilal } = await threePlayers(t, { presence: () => null });
+  await asha.call('POST', '/api/friends/requests', { body: { code: bilal.code } });
+  await bilal.call('POST', `/api/friends/requests/${asha.code}/accept`);
+  const view = (await asha.call('GET', '/api/friends')).json;
+  assert.deepEqual(view.friends[0].presence, { online: false, activity: 'offline' });
 });

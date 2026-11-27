@@ -20,7 +20,9 @@ function cleanDisplayName(raw) {
 function defaultNameFor(identity) {
   const fromProvider = cleanDisplayName(identity.name ? identity.name.split(/\s+/)[0] : '');
   if (fromProvider) return fromProvider;
-  return identity.email ? cleanDisplayName(identity.email.split('@')[0]) : '';
+  // "priya.sharma@…" → "Priya.sharma": a friendlier starting point; players can rename.
+  const local = identity.email ? cleanDisplayName(identity.email.split('@')[0]) : '';
+  return local ? local.charAt(0).toUpperCase() + local.slice(1) : '';
 }
 
 function storedIdentity(identity) {
@@ -84,15 +86,40 @@ function publicProfile(user) {
     avatar: user.avatar || null,
     providers: [...new Set((user.identities || []).map((i) => i.provider))],
     stats: user.stats || {},
+    history: user.history || [],
+    friendCode: user.friendCode || null,
+    pendingFriendRequests: (user.friendRequestsIn || []).length,
   };
 }
 
-function applyGameResult(user, gameType, won) {
+const HISTORY_LENGTH = 10;
+const RECENT_PLAYERS_LENGTH = 20;
+
+/** Adds a finished match to the totals and to a short recent-matches list.
+ * `details` (all optional): { draw, score: [ours, theirs], partner, opponents } */
+function applyGameResult(user, gameType, won, details = {}, at = new Date().toISOString()) {
   const stats = user.stats || {};
   const current = stats[gameType] || { played: 0, won: 0 };
+  const entry = {
+    gameType,
+    won: Boolean(won),
+    draw: Boolean(details.draw),
+    score: Array.isArray(details.score) ? details.score.slice(0, 2) : null,
+    partner: typeof details.partner === 'string' ? details.partner : null,
+    opponents: Array.isArray(details.opponents) ? details.opponents.filter((n) => typeof n === 'string').slice(0, 2) : [],
+    at,
+  };
+  // Signed-in players from the same table, so "Played with recently" can offer to add them.
+  const coPlayers = Array.isArray(details.coPlayers) ? details.coPlayers.filter((id) => typeof id === 'string' && id !== user.id) : [];
+  const recentPlayers = [
+    ...coPlayers.map((userId) => ({ userId, at })),
+    ...(user.recentPlayers || []).filter((r) => !coPlayers.includes(r.userId)),
+  ].slice(0, RECENT_PLAYERS_LENGTH);
   return {
     ...user,
     stats: { ...stats, [gameType]: { played: current.played + 1, won: current.won + (won ? 1 : 0) } },
+    history: [entry, ...(user.history || [])].slice(0, HISTORY_LENGTH),
+    recentPlayers,
   };
 }
 

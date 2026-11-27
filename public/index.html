@@ -6,268 +6,227 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>CardArena</title>
+  <meta name="theme-color" content="#0c1634" />
+  <title>CardArena: Judgement &amp; Dehla Pakad with friends</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/css/main.css" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♠</text></svg>" />
-  <meta name="description" content="Play Judgement, Dehla Pakad and Spades against friends or AI online." />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="description" content="Taash night, online. Play Judgement and Dehla Pakad with friends or against AI. Share a link and you're playing in a minute." />
   <meta property="og:title" content="CardArena" />
-  <meta property="og:description" content="Play Judgement, Dehla Pakad and Spades against friends or AI online." />
+  <meta property="og:description" content="Taash night, online. Play Judgement and Dehla Pakad with friends or against AI." />
   <meta property="og:type" content="website" />
 </head>
 <body>
 
+<!-- ═══════════════════════════════════════════════════════════════ HOME -->
 <div id="lobby" class="screen scrollable active">
   <div class="lobby-bg"></div>
   <header class="lobby-header">
     <div class="logo">
-      <span class="logo-suit">♠</span>
+      <span class="logo-suit" aria-hidden="true">♠</span>
       <span class="logo-text">CardArena</span>
     </div>
-    <div class="account-area hidden" id="accountArea">
-      <button class="account-signin" id="btnSignIn" type="button">Sign in</button>
-      <div class="account-chip-wrap hidden" id="accountChipWrap">
-        <button class="account-chip" id="btnAccount" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="accountMenu">
-          <img id="accountAvatar" alt="" draggable="false" />
-          <span id="accountName"></span>
-        </button>
-        <div class="account-menu hidden" id="accountMenu" role="menu" aria-labelledby="btnAccount">
-          <div class="account-menu-head">
-            <strong id="accountMenuName"></strong>
-            <span id="accountMenuEmail"></span>
+    <p class="logo-tag">Taash night, online.</p>
+    <div class="header-tools">
+      <button class="icon-btn" type="button" data-open-settings aria-label="Table settings" title="Table settings">⚙</button>
+      <div class="account-area hidden" id="accountArea">
+        <button class="account-signin" id="btnSignIn" type="button">Sign in</button>
+        <div class="account-chip-wrap hidden" id="accountChipWrap">
+          <button class="account-chip" id="btnAccount" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="accountMenu">
+            <span class="count-badge hidden" id="friendBadge" aria-label="Friend requests"></span>
+            <span id="accountAvatar" class="account-av" aria-hidden="true"></span>
+            <span id="accountName"></span>
+          </button>
+          <div class="account-menu hidden" id="accountMenu" role="menu" aria-labelledby="btnAccount">
+            <div class="account-menu-head">
+              <strong id="accountMenuName"></strong>
+              <span id="accountMenuEmail"></span>
+            </div>
+            <div class="account-stats" id="accountStats"></div>
+            <div class="account-history" id="accountHistory"></div>
+            <button class="account-menu-item account-menu-strong" id="btnFriends" type="button" role="menuitem">Friends &amp; leaderboard <span class="count-badge inline hidden" id="friendMenuBadge"></span></button>
+            <button class="account-menu-item" id="btnSignOut" type="button" role="menuitem">Sign out</button>
+            <button class="account-menu-item danger" id="btnDeleteAccount" type="button" role="menuitem">Delete account</button>
           </div>
-          <div class="account-stats" id="accountStats"></div>
-          <button class="account-menu-item" id="btnSignOut" type="button" role="menuitem">Sign out</button>
-          <button class="account-menu-item danger" id="btnDeleteAccount" type="button" role="menuitem">Delete account</button>
         </div>
       </div>
     </div>
   </header>
 
-  <main class="lobby-main">
-    <div class="lobby-panel wide">
+  <main class="home">
+    <section class="home-card home-profile" aria-labelledby="profileTitle">
+      <h2 class="home-title" id="profileTitle">You</h2>
+      <label class="field-label" for="playerName">Your name</label>
+      <input id="playerName" type="text" maxlength="20" autocomplete="nickname" placeholder="What should friends call you?" />
+      <p class="field-error hidden" id="nameError" role="alert">Add your name so friends know who's who.</p>
+      <p class="auth-hint hidden" id="authHint"><button class="auth-link" id="btnSignInHint" type="button">Sign in</button> to keep your record, add friends and see how you rank against them.</p>
+      <span class="field-label" id="avatarLabel">Avatar</span>
+      <div class="avatar-grid" id="avatarPicker" role="radiogroup" aria-labelledby="avatarLabel"></div>
+    </section>
 
-      <!-- Step indicator -->
-      <div class="step-indicator">
-        <div class="step-dot active" id="sdot1"></div>
-        <div class="step-line" id="sline1"></div>
-        <div class="step-dot" id="sdot2"></div>
-        <div class="step-line" id="sline2"></div>
-        <div class="step-dot" id="sdot3"></div>
+    <section class="home-card home-start" aria-labelledby="startTitle">
+      <h2 class="home-title" id="startTitle">Start a table</h2>
+      <div class="game-choice" role="radiogroup" aria-label="Game">
+        <button type="button" class="game-option selected" role="radio" aria-checked="true" data-game="judgement">
+          <span class="game-option-icon" aria-hidden="true">⚖️</span>
+          <span class="game-option-body">
+            <span class="game-option-name">Judgement</span>
+            <span class="game-option-desc">Bid on your hand, call trump, then hit your target.</span>
+          </span>
+        </button>
+        <button type="button" class="game-option" role="radio" aria-checked="false" data-game="dehla">
+          <span class="game-option-icon game-option-ten" aria-hidden="true">10<span>♠</span></span>
+          <span class="game-option-body">
+            <span class="game-option-name">Dehla Pakad</span>
+            <span class="game-option-desc">Win the tricks that hold the four 10s.</span>
+          </span>
+        </button>
       </div>
-      <div class="step-label-row">
-        <span class="step-label active">Game</span>
-        <span class="step-label">Avatar</span>
-        <span class="step-label">Play</span>
-      </div>
+      <button type="button" class="link-btn" id="btnHowToPlay">How to play Judgement</button>
 
-      <!-- ── Step 1: Pick game ── -->
-      <div class="lobby-step" id="lstep1">
-        <h2 class="panel-title">Choose a Game</h2>
-        <p class="panel-sub">Pick your card battle mode.</p>
-        <div class="game-grid" id="gameGrid">
-          <button class="game-tile hidden" data-game="spades">
-            <div class="game-icon">♠</div>
-            <div class="game-title">Spades</div>
-            <div class="game-meta">Classic 4-player spades</div>
-            <div class="game-status live">Live</div>
-          </button>
-          <button class="game-tile selected" data-game="judgement">
-            <div class="game-icon">⚖️</div>
-            <div class="game-title">Judgement</div>
-            <div class="game-meta">Bid wisely to conquer</div>
-            <div class="game-status live">Live</div>
-          </button>
-          <button class="game-tile" data-game="dehla">
-            <div class="game-icon">10♠</div>
-            <div class="game-title">Dehla Pakad</div>
-            <div class="game-meta">Hunt the four 10s</div>
-            <div class="game-status live">Live</div>
-          </button>
+      <div class="option-row">
+        <span class="field-label" id="lengthLabel">Match length</span>
+        <div class="segmented" role="radiogroup" aria-labelledby="lengthLabel" id="lengthPicker">
+          <button type="button" role="radio" aria-checked="false" data-value="3">Quick · 3</button>
+          <button type="button" role="radio" aria-checked="true" data-value="7" class="selected">Standard · 7</button>
+          <button type="button" role="radio" aria-checked="false" data-value="11">Long · 11</button>
         </div>
-        <div class="step-nav">
-          <button class="btn btn-primary" id="btnStep1Next">Next →</button>
-        </div>
+        <p class="option-help" id="lengthHelp">7 rounds. First team to win 4 takes the match.</p>
       </div>
-
-      <!-- ── Step 2: Your avatar ── -->
-      <div class="lobby-step hidden" id="lstep2">
-        <h2 class="panel-title">Your Avatar</h2>
-        <p class="panel-sub">Enter your name and pick an avatar.</p>
-        <div class="name-row">
-          <label for="playerName">Your Name</label>
-          <input id="playerName" type="text" placeholder="Enter your name" maxlength="20" autocomplete="off" />
-        </div>
-        <p class="auth-hint hidden" id="authHint"><button class="auth-link" id="btnSignInHint" type="button">Sign in</button> to keep your name, avatar and match record for next time.</p>
-        <div class="avatar-picker" id="avatarPicker">
-          <div class="avatar-grid">
-              <button class="avatar-btn selected" data-avatar="ironman" title="Iron Man">
-                <img src="/assets/avatars/Iron%20man.png" alt="Iron Man" draggable="false">
-                <span>Iron Man</span>
-              </button>
-              <button class="avatar-btn" data-avatar="captain" title="Captain America">
-                <img src="/assets/avatars/Captain%20America.png" alt="Captain America" draggable="false">
-                <span>Cap</span>
-              </button>
-              <button class="avatar-btn" data-avatar="thor" title="Thor">
-                <img src="/assets/avatars/Thor.png" alt="Thor" draggable="false">
-                <span>Thor</span>
-              </button>
-              <button class="avatar-btn" data-avatar="hulk" title="Hulk">
-                <img src="/assets/avatars/Hulk.png" alt="Hulk" draggable="false">
-                <span>Hulk</span>
-              </button>
-              <button class="avatar-btn" data-avatar="blackwidow" title="Black Widow">
-                <img src="/assets/avatars/Black%20widow.png" alt="Black Widow" draggable="false">
-                <span>Widow</span>
-              </button>
-              <button class="avatar-btn" data-avatar="hawkeye" title="Hawkeye">
-                <img src="/assets/avatars/Hawk%20eye.png" alt="Hawkeye" draggable="false">
-                <span>Hawkeye</span>
-              </button>
-              <button class="avatar-btn" data-avatar="strange" title="Doctor Strange">
-                <img src="/assets/avatars/Doctor%20strange.png" alt="Doctor Strange" draggable="false">
-                <span>Strange</span>
-              </button>
-              <button class="avatar-btn" data-avatar="panther" title="Black Panther">
-                <img src="/assets/avatars/Black%20panther.png" alt="Black Panther" draggable="false">
-                <span>Panther</span>
-              </button>
-              <button class="avatar-btn" data-avatar="scarletwitch" title="Scarlet Witch">
-                <img src="/assets/avatars/Scarlet%20witch.png" alt="Scarlet Witch" draggable="false">
-                <span>Scarlet</span>
-              </button>
-              <button class="avatar-btn" data-avatar="thanos" title="Thanos">
-                <img src="/assets/avatars/Thanos.png" alt="Thanos" draggable="false">
-                <span>Thanos</span>
-              </button>
-              <button class="avatar-btn" data-avatar="spiderman" title="Spider-Man">
-                <img src="/assets/avatars/Spiderman.png" alt="Spider-Man" draggable="false">
-                <span>Spidey</span>
-              </button>
-              <button class="avatar-btn" data-avatar="captainmarvel" title="Captain Marvel">
-                <img src="/assets/avatars/Captain%20Marvel.png" alt="Captain Marvel" draggable="false">
-                <span>Marvel</span>
-              </button>
-            </div>
-          </div>
-        <div class="step-nav step-nav-split">
-          <button class="btn btn-ghost" id="btnStep2Back">← Back</button>
-          <button class="btn btn-primary" id="btnStep2Next">Next →</button>
+      <div class="option-row">
+        <span class="field-label" id="timerLabel">Time per turn</span>
+        <div class="segmented" role="radiogroup" aria-labelledby="timerLabel" id="timerPicker">
+          <button type="button" role="radio" aria-checked="false" data-value="15">15s</button>
+          <button type="button" role="radio" aria-checked="true" data-value="30" class="selected">30s</button>
+          <button type="button" role="radio" aria-checked="false" data-value="60">60s</button>
         </div>
       </div>
 
-      <!-- ── Step 3: Play ── -->
-      <div class="lobby-step hidden" id="lstep3">
-        <h2 class="panel-title">Ready to Play</h2>
-        <p class="panel-sub">Create a room or join a friend's game.</p>
-        <div class="rules-toggle-row">
-          <button class="btn btn-ghost" id="btnRulesToggle">Show Rules</button>
-        </div>
-        <div class="rules-panel hidden" id="rulesPanel">
-          <h3 id="rulesTitle">Spades Rule Guide</h3>
-          <ul id="rulesContent"></ul>
-        </div>
-        <div class="name-row" id="roundsRow">
-          <label for="totalRounds">Total Rounds</label>
-          <input id="totalRounds" type="text" value="7" maxlength="2" autocomplete="off" />
-        </div>
-        <div class="lobby-actions">
-          <button class="btn btn-primary" id="btnCreate"><span class="btn-icon">✦</span> Create Room</button>
-          <div class="divider"><span>or</span></div>
-          <div class="join-row">
-            <input id="joinCode" type="text" placeholder="Room code" maxlength="6" autocomplete="off" />
-            <button class="btn btn-secondary" id="btnJoin">Join</button>
-          </div>
-          <div class="divider"><span>viewer mode</span></div>
-          <button class="btn btn-ghost" id="btnSimulate"><span class="btn-icon">▶</span> Watch AI Simulation</button>
-        </div>
-        <div id="lobbyError" class="error-msg hidden"></div>
-        <div class="step-nav">
-          <button class="btn btn-ghost" id="btnStep3Back">← Back</button>
-        </div>
+      <button class="btn btn-primary btn-block" id="btnCreate" type="button">Start a table</button>
+      <div class="home-secondary">
+        <button class="btn btn-secondary" id="btnPractice" type="button">Practice vs AI</button>
+        <button class="btn btn-ghost" id="btnSimulate" type="button">Watch AI play</button>
       </div>
+    </section>
 
-    </div>
+    <section class="home-card home-join" aria-labelledby="joinTitleHome">
+      <h2 class="home-title" id="joinTitleHome">Join a table</h2>
+      <p class="home-hint">Open the invite link a friend sent, or type their table code.</p>
+      <div class="join-row">
+        <input id="joinCode" type="text" maxlength="6" placeholder="Table code" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Table code" />
+        <button class="btn btn-secondary" id="btnJoin" type="button">Join</button>
+        <button class="btn btn-ghost" id="btnWatch" type="button">Watch</button>
+      </div>
+    </section>
+
+    <div id="lobbyError" class="error-msg hidden" role="alert"></div>
   </main>
 </div>
 
-<div id="waitingRoom" class="screen scrollable">
-  <div class="waiting-bg"></div>
-  <div class="waiting-panel">
-    <h2>Waiting for Players</h2>
-    <div class="room-code-display">Room: <strong id="displayRoomCode">------</strong> <button class="btn-copy" id="btnCopyCode" title="Copy room code">⧉</button></div>
-
-    <div class="seats-grid">
-      <div class="seat-slot" data-seat="2"><div class="seat-direction">North</div><div class="seat-avatar" id="seat2"></div><div class="seat-team team-0" id="seatTeam2">-</div></div>
-      <div class="seats-middle-row">
-        <div class="seat-slot" data-seat="1"><div class="seat-direction">West</div><div class="seat-avatar" id="seat1"></div><div class="seat-team team-1" id="seatTeam1">-</div></div>
-        <div class="table-center-icon" id="waitingCenterIcon">♠</div>
-        <div class="seat-slot" data-seat="3"><div class="seat-direction">East</div><div class="seat-avatar" id="seat3"></div><div class="seat-team team-1" id="seatTeam3">-</div></div>
+<!-- ═══════════════════════════════════════════════════════ INVITE / JOIN -->
+<div id="joinScreen" class="screen scrollable">
+  <div class="lobby-bg"></div>
+  <main class="join-main">
+    <a class="join-home" href="/"><span aria-hidden="true">♠</span> CardArena</a>
+    <section class="home-card join-card" aria-labelledby="joinTitle">
+      <p class="eyebrow" id="joinEyebrow">You're invited</p>
+      <h1 class="join-title" id="joinTitle">Finding the table…</h1>
+      <p class="join-meta" id="joinMeta"></p>
+      <div id="joinForm" class="hidden">
+        <label class="field-label" for="joinName">Your name</label>
+        <input id="joinName" type="text" maxlength="20" autocomplete="nickname" placeholder="What should friends call you?" />
+        <p class="field-error hidden" id="joinNameError" role="alert">Add your name so friends know who's who.</p>
+        <span class="field-label" id="joinAvatarLabel">Avatar</span>
+        <div class="avatar-grid" id="joinAvatarPicker" role="radiogroup" aria-labelledby="joinAvatarLabel"></div>
+        <button class="btn btn-primary btn-block" id="btnJoinTable" type="button">Take a seat</button>
       </div>
-      <div class="seat-slot" data-seat="0"><div class="seat-direction">South (You)</div><div class="seat-avatar" id="seat0"></div><div class="seat-team team-0" id="seatTeam0">-</div></div>
-    </div>
-
-    <div class="waiting-actions">
-      <button class="btn btn-ghost" id="btnFillBots">Fill Empty Seats with AI</button>
-      <button class="btn btn-primary" id="btnStartGame" disabled>Start Game</button>
-      <button class="btn btn-ghost" id="btnLeaveWaiting">← Back to Lobby</button>
-    </div>
-    <div id="waitingError" class="error-msg hidden"></div>
-  </div>
+      <div class="join-alt">
+        <button class="btn btn-ghost hidden" id="btnJoinWatch" type="button">Watch instead</button>
+        <a class="btn btn-ghost" href="/" id="btnJoinOwn">Start your own table</a>
+      </div>
+      <div id="joinError" class="error-msg hidden" role="alert"></div>
+    </section>
+  </main>
 </div>
 
+<!-- ═══════════════════════════════════════════════════════ TABLE LOBBY -->
+<div id="waitingRoom" class="screen scrollable">
+  <div class="waiting-bg"></div>
+  <main class="table-lobby">
+    <header class="tl-header">
+      <button class="btn btn-ghost btn-sm" id="btnLeaveWaiting" type="button">← Leave table</button>
+      <div class="tl-title">
+        <h2 id="tlTitle">Your table</h2>
+        <p id="tlMeta"></p>
+      </div>
+    </header>
+
+    <section class="invite-card" id="inviteCard" aria-labelledby="inviteTitle">
+      <div class="invite-text">
+        <strong id="inviteTitle">Share a link</strong>
+        <span>Anyone with the link can take an open seat.</span>
+      </div>
+      <div class="invite-link-row">
+        <input id="inviteLink" type="text" readonly aria-label="Invite link" />
+        <button class="btn btn-secondary" id="btnCopyLink" type="button">Copy link</button>
+      </div>
+      <div class="invite-actions">
+        <a class="btn btn-whatsapp" id="btnWhatsApp" target="_blank" rel="noopener">WhatsApp</a>
+        <button class="btn btn-ghost hidden" id="btnShare" type="button">Share…</button>
+        <button class="btn btn-ghost" id="btnShowQR" type="button" aria-expanded="false" aria-controls="inviteQR">QR code</button>
+        <span class="invite-code">Code <strong id="displayRoomCode">------</strong></span>
+      </div>
+      <div class="invite-qr hidden" id="inviteQR"></div>
+    </section>
+
+    <section class="friends-invite hidden" id="friendsInvite" aria-labelledby="friendsInviteTitle">
+      <div class="fi-head">
+        <strong id="friendsInviteTitle">Friends</strong>
+        <span>Friends who are online get an invite they can accept in one tap.</span>
+      </div>
+      <ul class="friend-list" id="friendInviteList"></ul>
+    </section>
+
+    <section class="seat-table" aria-label="Seats">
+      <div class="seat-felt">
+        <span class="seat-felt-icon" id="waitingCenterIcon" aria-hidden="true">⚖️</span>
+        <span class="seat-felt-note" id="teamNote">Partners sit opposite each other.</span>
+      </div>
+      <div class="seat-tile seat-pos-north" data-pos="North"></div>
+      <div class="seat-tile seat-pos-west" data-pos="West"></div>
+      <div class="seat-tile seat-pos-east" data-pos="East"></div>
+      <div class="seat-tile seat-pos-south" data-pos="South"></div>
+    </section>
+
+    <footer class="tl-footer">
+      <p class="tl-status" id="tlStatus" role="status"></p>
+      <div class="tl-actions">
+        <button class="btn btn-ghost" id="btnFillBots" type="button">Fill open seats with AI</button>
+        <button class="btn btn-primary" id="btnStartGame" type="button" disabled>Start game</button>
+      </div>
+    </footer>
+    <div id="waitingError" class="error-msg hidden" role="alert"></div>
+  </main>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ DESKTOP GAME TABLE -->
 <div id="gameTable" class="screen">
-  <!-- ── Left: table + south hand ───────────────────────────── -->
   <div class="game-left">
+    <div class="table-toolbar">
+      <span class="spectator-pill hidden" id="spectatorPill">Watching</span>
+      <button class="icon-btn" type="button" data-open-rules aria-label="How to play" title="How to play">?</button>
+      <button class="icon-btn" type="button" data-open-settings aria-label="Table settings" title="Table settings">⚙</button>
+      <button class="icon-btn icon-btn-text" id="btnLeaveGame" type="button">Leave</button>
+    </div>
     <div class="table-wrapper">
       <div class="table-scene">
-        <div class="player-zone zone-north" id="zoneNorth">
-          <div class="player-left">
-            <div class="player-illustration" id="avatarNorth">🦴</div>
-            <span class="pname" id="nameNorth">-</span>
-          </div>
-          <div class="player-right" id="infoNorth">
-            <div class="turn-clock" id="clockNorth"><div class="clock-hand"></div><div class="clock-dot"></div></div>
-            <span class="pbid" id="bidNorth"></span>
-            <span class="ptricks" id="tricksNorth"></span>
-          </div>
-        </div>
-        <div class="player-zone zone-west" id="zoneWest">
-          <div class="player-left">
-            <div class="player-illustration" id="avatarWest">🛡️</div>
-            <span class="pname" id="nameWest">-</span>
-          </div>
-          <div class="player-right" id="infoWest">
-            <div class="turn-clock" id="clockWest"><div class="clock-hand"></div><div class="clock-dot"></div></div>
-            <span class="pbid" id="bidWest"></span>
-            <span class="ptricks" id="tricksWest"></span>
-          </div>
-        </div>
-        <div class="player-zone zone-east" id="zoneEast">
-          <div class="player-left">
-            <div class="player-illustration" id="avatarEast">⚡</div>
-            <span class="pname" id="nameEast">-</span>
-          </div>
-          <div class="player-right" id="infoEast">
-            <div class="turn-clock" id="clockEast"><div class="clock-hand"></div><div class="clock-dot"></div></div>
-            <span class="pbid" id="bidEast"></span>
-            <span class="ptricks" id="tricksEast"></span>
-          </div>
-        </div>
-        <div class="player-zone zone-south" id="zoneSouth">
-          <div class="player-left">
-            <div class="player-illustration" id="avatarSouth">💚</div>
-            <span class="pname" id="nameSouth">-</span>
-          </div>
-          <div class="player-right" id="infoSouth">
-            <div class="turn-clock" id="clockSouth"><div class="clock-hand"></div><div class="clock-dot"></div></div>
-            <span class="pbid" id="bidSouth"></span>
-            <span class="ptricks" id="tricksSouth"></span>
-            <span class="your-turn-badge hidden" id="yourTurnBadge">YOUR TURN</span>
-          </div>
-        </div>
+        <div class="player-zone zone-north" id="zoneNorth" data-dir="North"></div>
+        <div class="player-zone zone-west" id="zoneWest" data-dir="West"></div>
+        <div class="player-zone zone-east" id="zoneEast" data-dir="East"></div>
+        <div class="player-zone zone-south" id="zoneSouth" data-dir="South"></div>
         <div class="felt-table" id="feltTable">
           <div class="opponent-hand hand-north" id="handNorth"></div>
           <div class="opponent-hand hand-west" id="handWest"></div>
@@ -275,242 +234,297 @@
           <div class="trick-area" id="trickArea">
             <div class="trick-slot trick-north" id="trickNorth"></div>
             <div class="trick-slot trick-west" id="trickWest"></div>
-            <div class="trick-slot trick-center" id="trickCenter"><span class="center-suit">♠</span></div>
+            <div class="trick-slot trick-center" id="trickCenter"><span class="center-suit" aria-hidden="true">♠</span></div>
             <div class="trick-slot trick-east" id="trickEast"></div>
             <div class="trick-slot trick-south" id="trickSouth"></div>
           </div>
+          <div class="table-banner hidden" id="tableBanner" role="status"></div>
+          <div class="action-sheet hidden" id="actionSheet" role="dialog" aria-labelledby="actionTitle"></div>
         </div>
       </div>
     </div>
-    <div class="hand-area" id="handSouth"></div>
-    <div class="turn-indicator" id="turnIndicator"></div>
-    <button class="game-mute-btn" id="btnMusicMute" title="Toggle music">🎵</button>
-    <button class="game-leave-btn" id="btnLeaveGame" title="Back to lobby">✕ Leave</button>
-    <div class="bid-flash hidden" id="bidFlash"></div>
-    <div class="bid-trump-banner hidden" id="bidTrumpBanner"></div>
-    <div class="round-winner-banner hidden" id="roundWinnerBanner"></div>
-    <!-- Deal / shuffle animation overlay -->
+    <div class="turn-line" id="turnIndicator" role="status" aria-live="polite"></div>
+    <div class="hand-area" id="handSouth" aria-label="Your hand"></div>
     <div class="deal-overlay hidden" id="dealOverlay">
       <div class="deal-deck" id="dealDeck">
         <div class="dc"></div><div class="dc"></div><div class="dc"></div>
         <div class="dc"></div><div class="dc"></div><div class="dc"></div>
-        <div class="dc"></div><div class="dc"></div><div class="dc"></div>
-        <div class="dc"></div>
       </div>
       <div class="deal-pile dp-n"></div>
       <div class="deal-pile dp-w"></div>
       <div class="deal-pile dp-e"></div>
       <div class="deal-pile dp-s"></div>
-      <div class="deal-label" id="dealLabel">Shuffling...</div>
+      <div class="deal-label" id="dealLabel">Shuffling…</div>
     </div>
   </div>
 
-  <!-- ── Right: all panels ───────────────────────────────────── -->
-  <div class="game-sidebar">
+  <aside class="game-sidebar" aria-label="Scores">
     <div class="hud-scores">
-      <div class="score-team team-ns"><span class="team-label" id="teamLabelNS">North / South</span><span class="team-score" id="scoreNS">0</span><span class="team-bags" id="bagsNS">bags: 0</span></div>
-      <div class="score-divider">VS</div>
-      <div class="score-team team-ew"><span class="team-label" id="teamLabelEW">East / West</span><span class="team-score" id="scoreEW">0</span><span class="team-bags" id="bagsEW">bags: 0</span></div>
+      <div class="score-team team-ns"><span class="team-label" id="teamLabelNS">North / South</span><span class="team-score" id="scoreNS">0</span></div>
+      <div class="score-divider">vs</div>
+      <div class="score-team team-ew"><span class="team-label" id="teamLabelEW">East / West</span><span class="team-score" id="scoreEW">0</span></div>
+      <p class="score-goal" id="scoreGoal"></p>
     </div>
 
-    <div class="right-panel" id="rightPanel">
-      <div class="rp-section-title">Round Board</div>
-      <div class="round-item"><span>Round</span><span id="roundBadge">1</span></div>
-      <div class="round-item"><span id="specialRuleLabel">Spades</span><span id="spadesBrokenBadge" class="badge hidden">Broken</span></div>
-      <div class="round-item"><span>Trump</span><span id="trumpSuitBadge" class="badge hidden"></span></div>
-      <div class="round-item"><span>Contract</span><span id="contractBadge" class="badge hidden"></span></div>
-      <div class="rp-divider"></div>
-      <div class="rp-section-title">Match Story</div>
-      <div class="scorecard-row"><span>Leader</span><span id="leaderLine">Tie game</span></div>
-      <div class="scorecard-row"><span>Lead Margin</span><span id="leadLine">0 pts</span></div>
-      <div class="scorecard-row"><span id="toWinLabel">To Win (NS / EW)</span><span id="toWinLine">--</span></div>
-      <div class="scorecard-row"><span>Round Result</span><span id="roundResultLine">--</span></div>
-      <div class="judgement-guide hidden" id="judgementGuide">
-        <div class="guide-title" id="liveGuideTitle">Judgement Live Rule</div>
-        <div class="guide-row"><span>Contract</span><span id="jgContract">--</span></div>
-        <div class="guide-row"><span>Defenders</span><span id="jgDefender">--</span></div>
-        <div class="guide-row"><span>Progress</span><span id="jgProgress">--</span></div>
-        <div class="guide-note" id="jgNote">Round ends as soon as one side hits target.</div>
+    <div class="round-card" id="roundCard">
+      <div class="rc-head">
+        <span id="roundLabel">Round 1</span>
+        <span class="rc-trump" id="trumpLabel"></span>
+      </div>
+      <div class="rc-progress" id="roundProgress"></div>
+      <p class="rc-note" id="roundNote"></p>
+      <div class="rc-actions">
+        <button class="btn btn-ghost btn-sm" id="btnLastTrick" type="button" disabled>Last trick</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-open-rules>How to play</button>
       </div>
     </div>
 
-    <div class="reactions-panel">
-      <button class="reaction-btn" data-reaction="laugh" title="Laugh">😂</button>
-      <button class="reaction-btn" data-reaction="cry" title="Cry">😢</button>
-      <button class="reaction-btn" data-reaction="well_played" title="Well Played">👏</button>
-      <button class="reaction-btn" data-reaction="angry" title="Angry">😠</button>
-      <button class="reaction-btn" data-reaction="fire" title="Fire">🔥</button>
+    <div class="chat-panel">
+      <div class="reactions-panel" role="group" aria-label="Reactions">
+        <button class="reaction-btn" data-reaction="laugh" type="button" aria-label="Laugh">😂</button>
+        <button class="reaction-btn" data-reaction="cry" type="button" aria-label="Cry">😢</button>
+        <button class="reaction-btn" data-reaction="well_played" type="button" aria-label="Well played">👏</button>
+        <button class="reaction-btn" data-reaction="angry" type="button" aria-label="Angry">😠</button>
+        <button class="reaction-btn" data-reaction="fire" type="button" aria-label="On fire">🔥</button>
+      </div>
+      <div class="phrase-panel" role="group" aria-label="Quick chat"></div>
+      <p class="chat-tip">Tip: click a player's avatar to send them a reaction.</p>
     </div>
-
-
-  </div>
+  </aside>
 </div>
 
-<!-- ════════════════════════════════════════════════════ MOBILE GAME SCREEN -->
+<!-- ═══════════════════════════════════════════════════ MOBILE GAME SCREEN -->
 <div id="mobileGame" class="screen">
-  <!-- Compact score header -->
   <div class="m-header">
     <div class="m-team-info">
       <span class="m-team-label" id="m-teamLabelNS">NS</span>
       <span class="m-score" id="m-scoreNS">0</span>
-      <span class="m-bags" id="m-bagsNS"></span>
     </div>
     <div class="m-center-info">
-      <span class="m-round-badge" id="m-roundBadge">#1</span>
-      <span id="m-trumpSuitBadge"></span>
+      <span class="m-round-badge" id="m-roundLabel">Round 1</span>
+      <span class="m-trump" id="m-trumpLabel"></span>
     </div>
     <div class="m-team-info m-team-ew">
-      <span class="m-bags" id="m-bagsEW"></span>
-      <span class="m-score" id="m-scoreEW">0</span>
       <span class="m-team-label" id="m-teamLabelEW">EW</span>
+      <span class="m-score" id="m-scoreEW">0</span>
     </div>
-    <button class="m-mute-btn" id="m-btnMusicMute" title="Toggle music">🎵</button>
-    <button class="m-mute-btn" id="m-btnLeaveGame" title="Back to lobby">✕</button>
+    <button class="m-icon-btn" type="button" data-open-rules aria-label="How to play">?</button>
+    <button class="m-icon-btn" type="button" data-open-settings aria-label="Table settings">⚙</button>
+    <button class="m-icon-btn" id="m-btnLeaveGame" type="button" aria-label="Leave table">✕</button>
   </div>
 
-  <!-- Contract / status strip -->
-  <div class="m-status-bar">
-    <span class="m-status-label" id="m-specialRuleLabel">Trump</span>
-    <span id="m-spadesBrokenBadge" class="badge hidden"></span>
-    <span id="m-contractBadge" class="badge hidden"></span>
-  </div>
+  <div class="m-status-bar" id="m-roundProgress"></div>
 
-  <!-- Main play area -->
   <div class="m-game-area">
-    <!-- North player zone -->
-    <div class="m-player-zone" id="m-zoneNorth">
-      <div class="m-avatar-wrap" id="m-avatarNorth">🦴</div>
-      <div class="m-player-info-col">
-        <span class="m-pname" id="m-nameNorth">-</span>
-        <span class="m-ptricks" id="m-tricksNorth">0 tricks</span>
-        <span class="m-pbid" id="m-bidNorth"></span>
-      </div>
-      <div class="turn-clock m-clock" id="m-clockNorth"><div class="clock-hand"></div><div class="clock-dot"></div></div>
-    </div>
-
-    <!-- Middle: W side | Felt | E side -->
+    <div class="m-player-zone" id="m-zoneNorth" data-dir="North"></div>
     <div class="m-middle-row">
-      <!-- West side panel -->
-      <div class="m-side-zone" id="m-zoneWest">
-        <div class="m-avatar-small" id="m-avatarWest">🛡️</div>
-        <span class="m-pname-small" id="m-nameWest">-</span>
-        <span class="m-ptricks-small" id="m-tricksWest">0</span>
-        <span class="m-pbid-small" id="m-bidWest"></span>
-        <div class="turn-clock m-clock-small" id="m-clockWest"><div class="clock-hand"></div><div class="clock-dot"></div></div>
-      </div>
-
+      <div class="m-side-zone" id="m-zoneWest" data-dir="West"></div>
       <div class="m-felt" id="m-feltTable">
-        <div class="m-opp-hand m-hand-north" id="m-handNorth"></div>
-        <div class="m-opp-hand m-hand-west"  id="m-handWest"></div>
-        <div class="m-opp-hand m-hand-east"  id="m-handEast"></div>
         <div class="trick-area m-trick-area" id="m-trickArea">
           <div class="trick-slot trick-north" id="m-trickNorth"></div>
           <div class="trick-slot trick-west"  id="m-trickWest"></div>
-          <div class="trick-slot trick-center" id="m-trickCenter"><span class="center-suit">♠</span></div>
+          <div class="trick-slot trick-center" id="m-trickCenter"><span class="center-suit" aria-hidden="true">♠</span></div>
           <div class="trick-slot trick-east"  id="m-trickEast"></div>
           <div class="trick-slot trick-south" id="m-trickSouth"></div>
         </div>
+        <div class="table-banner hidden" id="m-tableBanner" role="status"></div>
+        <div class="action-sheet hidden" id="m-actionSheet" role="dialog" aria-labelledby="actionTitle"></div>
       </div>
-
-      <!-- East side panel -->
-      <div class="m-side-zone" id="m-zoneEast">
-        <div class="m-avatar-small" id="m-avatarEast">⚡</div>
-        <span class="m-pname-small" id="m-nameEast">-</span>
-        <span class="m-ptricks-small" id="m-tricksEast">0</span>
-        <span class="m-pbid-small" id="m-bidEast"></span>
-        <div class="turn-clock m-clock-small" id="m-clockEast"><div class="clock-hand"></div><div class="clock-dot"></div></div>
-      </div>
+      <div class="m-side-zone" id="m-zoneEast" data-dir="East"></div>
     </div>
-
-    <!-- South (you) player zone -->
-    <div class="m-player-zone" id="m-zoneSouth">
-      <div class="m-avatar-wrap" id="m-avatarSouth">💚</div>
-      <div class="m-player-info-col">
-        <span class="m-pname" id="m-nameSouth">-</span>
-        <span class="m-ptricks" id="m-tricksSouth">0 tricks</span>
-        <span class="m-pbid" id="m-bidSouth"></span>
-      </div>
-      <div class="turn-clock m-clock" id="m-clockSouth"><div class="clock-hand"></div><div class="clock-dot"></div></div>
-      <span class="your-turn-badge hidden" id="m-yourTurnBadge">YOUR TURN</span>
-    </div>
+    <div class="m-player-zone m-self-zone" id="m-zoneSouth" data-dir="South"></div>
   </div>
 
-  <!-- Your hand -->
-  <div class="m-hand-area" id="m-handSouth"></div>
+  <div class="turn-line m-turn-line" id="m-turnIndicator" role="status" aria-live="polite"></div>
+  <div class="m-hand-area" id="m-handSouth" aria-label="Your hand"></div>
 
-  <!-- Turn indicator -->
-  <div class="m-turn-bar" id="m-turnIndicator"></div>
-
-  <!-- Reactions footer -->
   <div class="m-footer">
-    <button class="m-react-toggle" id="m-reactToggle" title="Reactions">REACT</button>
+    <div class="m-footer-row">
+      <button class="m-react-toggle" id="m-reactToggle" type="button" aria-expanded="false" aria-controls="m-reactionsInner">React &amp; chat</button>
+      <button class="m-react-toggle" id="m-btnLastTrick" type="button" disabled>Last trick</button>
+    </div>
     <div class="m-reactions-inner" id="m-reactionsInner">
-      <button class="reaction-btn" data-reaction="laugh" title="Laugh">😂</button>
-      <button class="reaction-btn" data-reaction="cry" title="Cry">😢</button>
-      <button class="reaction-btn" data-reaction="well_played" title="Well Played">👏</button>
-      <button class="reaction-btn" data-reaction="angry" title="Angry">😠</button>
-      <button class="reaction-btn" data-reaction="fire" title="Fire">🔥</button>
+      <div class="reactions-row">
+        <button class="reaction-btn" data-reaction="laugh" type="button" aria-label="Laugh">😂</button>
+        <button class="reaction-btn" data-reaction="cry" type="button" aria-label="Cry">😢</button>
+        <button class="reaction-btn" data-reaction="well_played" type="button" aria-label="Well played">👏</button>
+        <button class="reaction-btn" data-reaction="angry" type="button" aria-label="Angry">😠</button>
+        <button class="reaction-btn" data-reaction="fire" type="button" aria-label="On fire">🔥</button>
+      </div>
+      <div class="phrase-panel" role="group" aria-label="Quick chat"></div>
     </div>
   </div>
 
-  <!-- Banners & overlays -->
-  <div class="bid-flash hidden" id="m-bidFlash"></div>
-  <div class="bid-trump-banner hidden" id="m-bidTrumpBanner"></div>
-  <div class="round-winner-banner hidden" id="m-roundWinnerBanner"></div>
   <div class="deal-overlay hidden" id="m-dealOverlay">
     <div class="deal-deck" id="m-dealDeck">
       <div class="dc"></div><div class="dc"></div><div class="dc"></div>
       <div class="dc"></div><div class="dc"></div><div class="dc"></div>
-      <div class="dc"></div><div class="dc"></div><div class="dc"></div>
-      <div class="dc"></div>
     </div>
     <div class="deal-pile dp-n"></div>
     <div class="deal-pile dp-w"></div>
     <div class="deal-pile dp-e"></div>
     <div class="deal-pile dp-s"></div>
-    <div class="deal-label" id="m-dealLabel">Shuffling...</div>
-  </div>
-</div>
-<!-- end #mobileGame -->
-
-<div id="bidModal" class="modal hidden">
-  <div class="modal-backdrop"></div>
-  <div class="modal-box">
-    <h3>Place Your Bid</h3>
-    <p class="bid-tip" id="bidTip">How many tricks will you take?</p>
-    <div class="bid-timer-bar"><div class="bid-timer-fill" id="bidTimerFill"></div></div>
-    <div class="bid-timer-row"><span id="bidTimerText" class="bid-timer-text">60s</span></div>
-    <div class="bid-options" id="bidOptions"></div>
-    <p class="nil-note" id="bidNote">Bid <strong>0</strong> for <em>Nil</em>.</p>
+    <div class="deal-label" id="m-dealLabel">Shuffling…</div>
   </div>
 </div>
 
-<div id="trumpModal" class="modal hidden">
-  <div class="modal-backdrop"></div>
-  <div class="modal-box">
-    <h3>Choose Trump</h3>
-    <p class="bid-tip">Pick the trump suit for this round.</p>
-    <div class="bid-options" id="trumpOptions"></div>
-    <p class="nil-note">If timer expires, trump defaults to <strong>Spades</strong>.</p>
-  </div>
-</div>
-
-<div id="roundEndModal" class="modal hidden">
+<!-- ═══════════════════════════════════════════════════════════ OVERLAYS -->
+<div id="roundEndModal" class="modal modal-light hidden" role="dialog" aria-modal="true" aria-labelledby="roundEndTitle">
   <div class="modal-backdrop"></div>
   <div class="modal-box round-end-box">
-    <h3 id="roundEndTitle">Round Over</h3>
+    <p class="eyebrow" id="roundEndEyebrow">Round 1</p>
+    <h3 id="roundEndTitle">Round over</h3>
     <div class="round-scores" id="roundScores"></div>
+    <div class="round-end-footer">
+      <span class="round-next" id="roundNextCountdown"></span>
+      <button class="btn btn-primary" id="btnReady" type="button">Ready</button>
+    </div>
   </div>
 </div>
 
-<div id="gameOverModal" class="modal hidden">
+<div id="gameOverModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle">
   <div class="modal-backdrop"></div>
   <div class="modal-box game-over-box">
-    <div class="trophy">🏆</div>
-    <h2 id="gameOverTitle">Team Wins!</h2>
+    <div class="trophy" id="gameOverEmoji" aria-hidden="true">🏆</div>
+    <h2 id="gameOverTitle">Match over</h2>
     <p class="game-over-sub" id="gameOverSub"></p>
     <div class="final-scores" id="finalScores"></div>
-    <button class="btn btn-primary" id="btnPlayAgain">Play Again</button>
+    <div class="game-over-record hidden" id="gameOverRecord"></div>
+    <div class="game-over-actions">
+      <button class="btn btn-primary" id="btnRematch" type="button">Rematch</button>
+      <button class="btn btn-secondary" id="btnSwapRematch" type="button">Rematch, swap partners</button>
+      <button class="btn btn-ghost" id="btnPlayAgain" type="button">Leave table</button>
+    </div>
+  </div>
+</div>
+
+<div id="lastTrickModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="lastTrickTitle">
+  <div class="modal-backdrop" data-close-modal></div>
+  <div class="modal-box last-trick-box">
+    <button class="modal-close" type="button" data-close-modal aria-label="Close">✕</button>
+    <h3 id="lastTrickTitle">Last trick</h3>
+    <p class="modal-sub" id="lastTrickSub"></p>
+    <div class="last-trick-cards" id="lastTrickCards"></div>
+  </div>
+</div>
+
+<div id="rulesModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+  <div class="modal-backdrop" data-close-modal></div>
+  <div class="modal-box rules-box">
+    <button class="modal-close" type="button" data-close-modal aria-label="Close">✕</button>
+    <h3 id="rulesTitle">How to play</h3>
+    <div class="segmented rules-tabs" role="tablist" aria-label="Game">
+      <button type="button" role="tab" data-rules="judgement" aria-selected="true" class="selected">Judgement</button>
+      <button type="button" role="tab" data-rules="dehla" aria-selected="false">Dehla Pakad</button>
+    </div>
+    <div class="rules-body" id="rulesBody" role="tabpanel"></div>
+  </div>
+</div>
+
+<div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="modal-backdrop" data-close-modal></div>
+  <div class="modal-box settings-box">
+    <button class="modal-close" type="button" data-close-modal aria-label="Close">✕</button>
+    <h3 id="settingsTitle">Table settings</h3>
+    <div class="setting-row">
+      <label for="setMusic">Background music</label>
+      <input type="checkbox" id="setMusic" class="switch" />
+    </div>
+    <div class="setting-row">
+      <label for="setSfx">Sound effects</label>
+      <input type="checkbox" id="setSfx" class="switch" />
+    </div>
+    <div class="setting-row">
+      <label for="setVibrate">Vibrate on your turn</label>
+      <input type="checkbox" id="setVibrate" class="switch" />
+    </div>
+    <div class="setting-block">
+      <span class="field-label" id="feltLabel">Table colour</span>
+      <div class="swatches" role="radiogroup" aria-labelledby="feltLabel" id="feltPicker">
+        <button type="button" role="radio" data-value="green" class="swatch felt-green" aria-label="Green"></button>
+        <button type="button" role="radio" data-value="blue" class="swatch felt-blue" aria-label="Blue"></button>
+        <button type="button" role="radio" data-value="maroon" class="swatch felt-maroon" aria-label="Maroon"></button>
+        <button type="button" role="radio" data-value="charcoal" class="swatch felt-charcoal" aria-label="Charcoal"></button>
+      </div>
+    </div>
+    <div class="setting-block">
+      <span class="field-label" id="backLabel">Card back</span>
+      <div class="swatches" role="radiogroup" aria-labelledby="backLabel" id="backPicker">
+        <button type="button" role="radio" data-value="indigo" class="swatch back-indigo" aria-label="Indigo stripes"></button>
+        <button type="button" role="radio" data-value="ruby" class="swatch back-ruby" aria-label="Ruby diamonds"></button>
+        <button type="button" role="radio" data-value="teal" class="swatch back-teal" aria-label="Teal dots"></button>
+        <button type="button" role="radio" data-value="gold" class="swatch back-gold" aria-label="Gold checks"></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="friendsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="friendsTitle">
+  <div class="modal-backdrop" data-close-modal></div>
+  <div class="modal-box friends-box">
+    <button class="modal-close" type="button" data-close-modal aria-label="Close">✕</button>
+    <h3 id="friendsTitle">Friends</h3>
+    <div class="segmented friends-tabs" role="tablist" aria-label="Friends">
+      <button type="button" role="tab" id="tabLeaderboard" data-friends-tab="leaderboard" aria-selected="true" aria-controls="friendsLeaderboard" class="selected">Leaderboard</button>
+      <button type="button" role="tab" id="tabFriends" data-friends-tab="friends" aria-selected="false" aria-controls="friendsPanel">Friends <span class="count-badge inline hidden" id="friendTabBadge"></span></button>
+    </div>
+
+    <div id="friendsLeaderboard" role="tabpanel" aria-labelledby="tabLeaderboard">
+      <div class="segmented lb-games" role="radiogroup" aria-label="Game">
+        <button type="button" role="radio" data-lb-game="judgement" aria-checked="true" class="selected">Judgement</button>
+        <button type="button" role="radio" data-lb-game="dehla" aria-checked="false">Dehla Pakad</button>
+      </div>
+      <ol class="leaderboard" id="leaderboardList"></ol>
+      <p class="lb-note" id="leaderboardNote">Only you and your friends appear here.</p>
+    </div>
+
+    <div id="friendsPanel" role="tabpanel" aria-labelledby="tabFriends" hidden>
+      <div class="friend-code-card">
+        <div>
+          <span class="field-label">Your friend code</span>
+          <strong class="friend-code" id="myFriendCode">······</strong>
+        </div>
+        <button class="btn btn-secondary btn-sm" id="btnCopyFriendLink" type="button">Copy invite link</button>
+      </div>
+      <form class="add-friend" id="addFriendForm" novalidate>
+        <label class="field-label" for="addFriendCode">Add a friend by code</label>
+        <div class="add-friend-row">
+          <input id="addFriendCode" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. K7QM2D" />
+          <button class="btn btn-primary" type="submit" id="btnAddFriend">Send request</button>
+        </div>
+      </form>
+      <section class="friend-section" id="incomingSection">
+        <h4>Friend requests</h4>
+        <ul class="friend-list" id="incomingList"></ul>
+      </section>
+      <section class="friend-section">
+        <h4>Your friends</h4>
+        <ul class="friend-list" id="friendsList"></ul>
+      </section>
+      <section class="friend-section" id="recentSection">
+        <h4>Played with recently</h4>
+        <ul class="friend-list" id="recentList"></ul>
+      </section>
+      <section class="friend-section" id="outgoingSection">
+        <h4>Waiting for a reply</h4>
+        <ul class="friend-list" id="outgoingList"></ul>
+      </section>
+    </div>
+    <div id="friendsError" class="error-msg hidden" role="alert"></div>
+  </div>
+</div>
+
+<div class="reaction-picker hidden" id="reactionPicker" role="menu" aria-label="Send a reaction"></div>
+
+<div class="invite-pop hidden" id="invitePop" role="alertdialog" aria-labelledby="invitePopTitle" aria-describedby="invitePopMeta">
+  <span id="invitePopAvatar" aria-hidden="true"></span>
+  <div class="ip-body">
+    <strong id="invitePopTitle"></strong>
+    <span id="invitePopMeta"></span>
+  </div>
+  <div class="ip-actions">
+    <button class="btn btn-primary btn-sm" id="btnInviteJoin" type="button">Join</button>
+    <button class="btn btn-ghost btn-sm" id="btnInviteDismiss" type="button">Not now</button>
   </div>
 </div>
 
@@ -521,7 +535,7 @@
 
     <div id="authStepChoose">
       <h3 id="authTitle">Sign In</h3>
-      <p class="auth-sub">Keep your name, avatar and match record on any device. No password needed.</p>
+      <p class="auth-sub">Keep your name, avatar, match record and friends on any device. No password needed.</p>
       <div class="auth-providers" id="authProviders">
         <a class="auth-provider hidden" id="authGoogle" href="/api/auth/oauth/google/start">
           <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
@@ -558,10 +572,9 @@
   </div>
 </div>
 
-<div id="toast" class="toast hidden"></div>
-<div id="reactionsLayer" class="reactions-layer"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="reactionsLayer" class="reactions-layer" aria-hidden="true"></div>
 
-<audio id="bgmAudio" loop preload="none" src="/assets/music/monume-retro-arcade-game-music-2-498031.mp3"></audio>
 <script src="/socket.io/socket.io.js"></script>
 <script src="/js/client.js"></script>
 <script src="/js/account.js"></script>

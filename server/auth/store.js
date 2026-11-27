@@ -71,6 +71,10 @@ function createCosmosStore(connectionString, databaseId = 'cardgames') {
       const { users } = await containers();
       return queryOne(users, 'SELECT * FROM c WHERE c.email = @email', [{ name: '@email', value: email }]);
     },
+    async findUserByFriendCode(code) {
+      const { users } = await containers();
+      return queryOne(users, 'SELECT * FROM c WHERE c.friendCode = @code', [{ name: '@code', value: code }]);
+    },
     async createUser(user) {
       const { users } = await containers();
       await users.items.create(user);
@@ -131,6 +135,10 @@ function createMemoryStore() {
     },
     async findUserByEmail(email) {
       for (const u of users.values()) if (u.email === email) return clone(u);
+      return null;
+    },
+    async findUserByFriendCode(code) {
+      for (const u of users.values()) if (u.friendCode === code) return clone(u);
       return null;
     },
     async createUser(user) {
